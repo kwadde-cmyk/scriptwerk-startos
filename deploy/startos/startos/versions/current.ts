@@ -4,15 +4,15 @@ export const current = VersionInfo.of({
   version: '0.1.75:0',
   releaseNotes: {
     en_US:
-      'QR video frames are slower so weak cameras can read them. The enlarged QR uses most of the screen. The close button on the enlarged QR is gone — click outside to dismiss.',
+      'Updated Scriptwerk to 0.1.75. QR videos play more slowly so weaker cameras can read them, and an enlarged QR fills most of the screen; click outside it or press Esc to close it.',
     de_DE:
-      'QR-Video-Frames sind langsamer, damit schwache Kameras mitkommen. Der vergrößerte QR nutzt fast den ganzen Bildschirm. Der Schließen-Button am vergrößerten QR ist weg — Klick neben das Fenster schließt.',
+      'Scriptwerk auf 0.1.75 aktualisiert. QR-Videos laufen langsamer, damit schwächere Kameras sie lesen können, und ein vergrößerter QR füllt fast den ganzen Bildschirm; Klick daneben oder Esc schließt ihn.',
     es_ES:
-      'Los fotogramas del QR en vídeo son más lentos para que las cámaras débiles los lean. El QR ampliado ocupa casi toda la pantalla. El botón de cerrar del QR ampliado desaparece — pulsa fuera para cerrar.',
+      'Scriptwerk actualizado a 0.1.75. Los QR en vídeo avanzan más despacio para que las cámaras débiles los lean, y un QR ampliado ocupa casi toda la pantalla; pulsa fuera o Esc para cerrarlo.',
     pl_PL:
-      'Klatki QR wideo są wolniejsze, żeby słabe kamery nadążyły. Powiększony QR zajmuje prawie cały ekran. Przycisk zamknięcia przy powiększonym QR zniknął — kliknij obok, by zamknąć.',
+      'Zaktualizowano Scriptwerk do 0.1.75. QR wideo odtwarzają się wolniej, żeby słabsze kamery je odczytały, a powiększony QR zajmuje prawie cały ekran; kliknij obok albo naciśnij Esc, by zamknąć.',
     fr_FR:
-      'Les images du QR vidéo sont plus lentes pour que les caméras faibles suivent. Le QR agrandi occupe presque tout l’écran. Le bouton fermer du QR agrandi a disparu — cliquez à côté pour fermer.',
+      'Scriptwerk mis à jour en 0.1.75. Les QR vidéo avancent plus lentement pour que les caméras faibles les lisent, et un QR agrandi occupe presque tout l’écran ; cliquez à côté ou appuyez sur Échap pour le fermer.',
   },
   migrations: {
     up: async () => {},
