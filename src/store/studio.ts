@@ -28,6 +28,7 @@ import { materializeWalletPolicy, parseScriptwerkBundle, parseWalletPolicy } fro
 import {
   assertImportableText,
   classifyImportedPolicy,
+  isTaprootDescriptor,
   inferReuse,
   isPolicyMode,
   policyIsFrozen,
@@ -60,6 +61,7 @@ type Snapshot = {
   reuseKeys: boolean;
   nesting: Nesting;
   mode: StudioMode;
+  outputKind: OutputKind;
   maxOlder: MaxOlder;
   policyMode: PolicyMode;
   originalDescriptor: string;
@@ -77,6 +79,7 @@ function snapOf(s: Snapshot): Snapshot {
     reuseKeys: s.reuseKeys,
     nesting: s.nesting,
     mode: s.mode,
+    outputKind: s.outputKind,
     maxOlder: s.maxOlder,
     policyMode: s.policyMode,
     originalDescriptor: s.originalDescriptor,
@@ -87,6 +90,11 @@ function snapOf(s: Snapshot): Snapshot {
 const HISTORY = 40;
 
 export type StudioMode = "easy" | "expert";
+export type OutputKind = "segwit" | "taproot";
+
+export function isOutputKind(v: unknown): v is OutputKind {
+  return v === "segwit" || v === "taproot";
+}
 
 function looksExpert(s: { reuseKeys: boolean; nesting: Nesting; stages: Stage[]; maxOlder?: MaxOlder }): boolean {
   return (
@@ -117,6 +125,7 @@ interface StudioState {
   reuseKeys: boolean;
   nesting: Nesting;
   mode: StudioMode;
+  outputKind: OutputKind;
   maxOlder: MaxOlder;
   policyMode: PolicyMode;
   originalDescriptor: string;
@@ -133,6 +142,7 @@ interface StudioState {
   setReuseKeys: (v: boolean) => void;
   setNesting: (v: Nesting) => void;
   setMode: (mode: StudioMode) => void;
+  setOutputKind: (kind: OutputKind) => void;
   setMaxOlder: (n: MaxOlder) => void;
   setLocale: (locale: Locale) => void;
   setAmountUnit: (unit: AmountUnit) => void;
@@ -212,6 +222,7 @@ function finishImportedPolicy(
     liftWarning: classified.liftWarning ?? "",
     reuseKeys: classified.reuseKeys,
     nesting: classified.nesting,
+    outputKind: isTaprootDescriptor(classified.originalDescriptor || source) ? ("taproot" as const) : ("segwit" as const),
     selectedStageId: null as string | null,
     savedId: null as string | null,
     cleanSig: "",
@@ -371,6 +382,7 @@ export const useStudio = create<StudioState>()(
       reuseKeys: false,
       nesting: "late",
       mode: "easy",
+      outputKind: "segwit",
       maxOlder: 65534,
       policyMode: "stages",
       originalDescriptor: "",
@@ -403,6 +415,10 @@ export const useStudio = create<StudioState>()(
           return;
         }
         mutate({ nesting });
+      },
+      setOutputKind: (outputKind) => {
+        if (!isOutputKind(outputKind)) return;
+        mutate({ outputKind });
       },
       setMode: (mode) => {
         if (mode === "expert") {
@@ -492,6 +508,7 @@ export const useStudio = create<StudioState>()(
           reuseKeys: Boolean(snap.reuseKeys),
           nesting: snap.nesting === "early" ? "early" : "late",
           mode: snap.mode === "expert" ? "expert" : "easy",
+          outputKind: snap.outputKind === "taproot" || isTaprootDescriptor(snap.originalDescriptor ?? "") ? "taproot" : "segwit",
           maxOlder: snap.maxOlder === 65535 ? 65535 : 65534,
           policyName: (snap.policyName || "").slice(0, 80),
           policyMode,

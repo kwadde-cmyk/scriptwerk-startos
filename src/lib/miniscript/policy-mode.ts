@@ -26,8 +26,12 @@ export function rejectSecrets(text: string): string | null {
 
 export function rejectTaproot(text: string): string | null {
   const s = text.replace(/\s+/g, "");
-  if (/\btr\(/i.test(s) || /\bmusig\(/i.test(s)) return "import.err.taproot";
+  if (/\bmusig\(/i.test(s)) return "import.err.taproot";
   return null;
+}
+
+export function isTaprootDescriptor(src: string): boolean {
+  return /^tr\(/i.test(stripChecksum(src.replace(/\s+/g, "")));
 }
 
 export function sourceFromParse(p: ParseResult): string {
@@ -35,7 +39,8 @@ export function sourceFromParse(p: ParseResult): string {
   if (p.wrapper === "wpkh") {
     const key = p.rawInner.match(/^(?:pkh|pk)\((.*)\)$/)?.[1] ?? p.rawInner;
     body = `wpkh(${key})`;
-  } else if (p.wrapper === "wsh") body = `wsh(${p.rawInner})`;
+  } else if (p.wrapper === "tr") body = `tr(${p.rawInner})`;
+  else if (p.wrapper === "wsh") body = `wsh(${p.rawInner})`;
   else if (p.wrapper === "sh_wsh") body = `sh(wsh(${p.rawInner}))`;
   return p.checksum ? `${body}#${p.checksum}` : body;
 }
@@ -44,7 +49,7 @@ export function ensureDescriptor(src: string): string {
   const compact = src.replace(/\s+/g, "");
   if (!compact) return "";
   let body = stripChecksum(compact);
-  if (/^wpkh\(/i.test(body)) return descsumCreate(body);
+  if (/^wpkh\(/i.test(body) || /^tr\(/i.test(body)) return descsumCreate(body);
   if (!/^(wsh|sh)\(/i.test(body)) body = `wsh(${body})`;
   return descsumCreate(body);
 }
@@ -66,6 +71,8 @@ export function miniscriptInner(desc: string): string {
   if (wsh) return wsh[1]!;
   const wpkh = body.match(/^wpkh\((.*)\)\s*$/i);
   if (wpkh) return `pk(${wpkh[1]})`;
+  const tr = body.match(/^tr\((.*)\)\s*$/i);
+  if (tr) return tr[1]!;
   return body;
 }
 

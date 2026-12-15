@@ -65,6 +65,7 @@ export function StageBuilder() {
       <div className="px-4 pt-4 pb-2">
         <p className="text-2xs font-medium tracking-[0.14em] text-fg-subtle uppercase">{t("stages.title")}</p>
         <p className="mt-1 text-xs text-pretty text-fg-muted">{t(expert ? "stages.blurb" : "stages.blurbEasy")}</p>
+        <TaprootHint />
         {frozen ? <PolicyStatusBanner className="mt-3" /> : null}
       </div>
       <ScrollArea className="min-h-0 flex-1 px-3 pb-4">
@@ -108,6 +109,14 @@ export function StageBuilder() {
       </ScrollArea>
     </div>
   );
+}
+
+function TaprootHint() {
+  const { t } = useT();
+  const kind = useStudio((s) => s.outputKind);
+  const frozen = useStudio((s) => policyIsFrozen(s.policyMode));
+  if (kind !== "taproot" || frozen) return null;
+  return <p className="mt-2 text-2xs text-pretty text-fg-muted">{t("output.taprootHint")}</p>;
 }
 
 export function ExpertPolicySettings() {
