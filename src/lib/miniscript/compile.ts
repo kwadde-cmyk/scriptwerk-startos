@@ -4,7 +4,7 @@ import type { MsNode } from "./ast.ts";
 import { collectKeys, hasHoles } from "./ast.ts";
 import { descsumCreate, CHILD_PATH_FORMS, rewriteDescriptorChildPath, stripChecksum } from "./checksum.ts";
 import { deriveAddressesLocal } from "../bitcoind/derive-local.ts";
-import { compileStages, aliasReuseKeys, stageKeyOrderVariants, type Nesting, type Stage } from "./stages.ts";
+import { compileStages, aliasReuseKeys, splitDisjuncts, stageKeyOrderVariants, type Nesting, type Stage } from "./stages.ts";
 
 export function compileMiniscript(node: MsNode, compact = true): string {
   const raw = compileNode(node);
@@ -129,10 +129,15 @@ export function formatKeyExpr(k: KeyEntry): string {
  * A lone pk() or pkh() is native SegWit singlesig. Every other policy stays wsh().
  * An imported wsh(pk(…)) is a different address and is not rewritten.
  */
-export function wrapDescriptor(inner: string, kind: "segwit" | "taproot" = "segwit"): string {
+const TAPROOT_NUMS = "50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0";
+
+export function wrapDescriptor(inner: string, kind: "segwit" | "taproot" = "segwit", leaves?: string[]): string {
   const bare = inner.match(/^(?:pkh|pk)\(([^()]+)\)$/);
   if (bare) return kind === "taproot" ? `tr(${bare[1]})` : `wpkh(${bare[1]})`;
-  return `wsh(${inner})`;
+  if (kind !== "taproot") return `wsh(${inner})`;
+  const parts = (leaves && leaves.length ? leaves : [inner]).filter(Boolean);
+  if (parts.length === 1) return `tr(${TAPROOT_NUMS},${parts[0]})`;
+  return `tr(${TAPROOT_NUMS},{${parts.join(",")}})`;
 }
 
 export function compileDescriptor(
@@ -152,7 +157,10 @@ export function compileDescriptor(
   const tree = reuse ? aliasReuseKeys(node) : node;
   const miniscript = compileMiniscript(tree);
   const inner = rewriteSortedMultiForCore(substituteKeys(miniscript, expandAliasKeys(tree, keys, reuse)), tree);
-  const descriptor = descsumCreate(wrapDescriptor(inner, outputKind));
+  const leaves = outputKind === "taproot"
+    ? splitDisjuncts(tree).map((n) => rewriteSortedMultiForCore(substituteKeys(compileMiniscript(n), expandAliasKeys(n, keys, reuse)), n))
+    : undefined;
+  const descriptor = descsumCreate(wrapDescriptor(inner, outputKind, leaves));
   return { ok: true, miniscript, descriptor };
 }
 

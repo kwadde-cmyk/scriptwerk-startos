@@ -14,6 +14,7 @@ import {
   orderMasterNames,
   parseChildKey,
   parseKeyList,
+  pathOutputWarning,
   peelKeysFromText,
   applyKeyNames,
   relabelKeysFromA,
@@ -828,7 +829,8 @@ export const useStudio = create<StudioState>()(
           set({ importError: t(get().locale, "import.noXpubs") });
           return;
         }
-        mutate({ keys: mergeKeyLists(get().keys, keyList), importError: null });
+        const warn = keyList.map((k) => pathOutputWarning(k.derivation, get().outputKind)).find(Boolean);
+        mutate({ keys: mergeKeyLists(get().keys, keyList), importError: warn ? t(get().locale, warn) : null });
       },
       importKeyText: (id, text) => {
         const target = get().keys.find((k) => k.id === id);
@@ -912,11 +914,12 @@ export const useStudio = create<StudioState>()(
         }
         const result = applyKeyMaterial(target, text);
         if (!result.ok) return localizeMessage(get().locale, result.error);
+        const warn = pathOutputWarning(result.key.derivation, get().outputKind);
         mutate({
           keys: get().keys.map((k) => (k.id === id ? result.key : k)),
-          importError: null,
+          importError: warn ? t(get().locale, warn) : null,
         });
-        return null;
+        return warn ? t(get().locale, warn) : null;
       },
       importChildText: (id, text, opts) => {
         const target = get().keys.find((k) => k.id === id);
