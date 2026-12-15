@@ -1,5 +1,5 @@
 import type { Bip388Policy } from "@/lib/miniscript/bip388";
-import { ledgerPolicyReady, isDefaultWpkh } from "@/lib/miniscript/bip388";
+import { ledgerPolicyReady, isDefaultTr, isDefaultWpkh } from "@/lib/miniscript/bip388";
 import { bitboxAddressPath } from "./address-check.ts";
 import { formatOrigin, hwErrorMessage, normalizeHwPath, pathToDerivation, defaultAccountPath, type HwSession } from "./types.ts";
 
@@ -22,6 +22,7 @@ function scriptConfig(policy: Bip388Policy) {
   const ready = ledgerPolicyReady(policy);
   if (!ready.ok) throw new Error(ready.error);
   if (isDefaultWpkh(ready.policy.template)) return { simpleType: "p2wpkh" as const };
+  if (isDefaultTr(ready.policy.template)) return { simpleType: "p2tr" as const };
   const keys = ready.policy.keys.map((k) => ({
     rootFingerprint: k.fingerprint,
     keypath: k.derivation ? `m/${k.derivation.replace(/^m\//, "")}` : undefined,

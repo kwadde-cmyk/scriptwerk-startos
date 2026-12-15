@@ -231,6 +231,7 @@ function StageCard({
   onRemove: () => void;
 }) {
   const { t, locale } = useT();
+  const taproot = useStudio((s) => s.outputKind === "taproot");
   const n = stage.keys.length;
   const k = Math.min(Math.max(stage.k, 1), Math.max(n, 1));
   const byName = new Map(entries.map((e) => [e.name, e]));
@@ -450,7 +451,7 @@ function StageCard({
           <button
             type="button"
             aria-pressed={!stage.hash}
-            disabled={useStudio.getState().outputKind === "taproot"}
+            disabled={taproot}
             onClick={() => onChange({ ...stage, hash: false })}
             className={
               !stage.hash

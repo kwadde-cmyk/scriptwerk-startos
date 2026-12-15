@@ -420,10 +420,15 @@ export const useStudio = create<StudioState>()(
       setOutputKind: (outputKind) => {
         if (!isOutputKind(outputKind)) return;
         const cur = get();
-        if (outputKind === "taproot" && !policyIsFrozen(cur.policyMode)) {
+        if (!policyIsFrozen(cur.policyMode)) {
           mutate({
             outputKind,
-            stages: cur.stages.map((s) => ({ ...s, hash: true, sorted: false, andv: false })),
+            stages: cur.stages.map((s) => ({
+              ...s,
+              hash: outputKind === "taproot",
+              sorted: false,
+              andv: false,
+            })),
           });
           return;
         }
