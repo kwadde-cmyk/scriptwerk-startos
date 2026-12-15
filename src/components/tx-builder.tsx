@@ -974,6 +974,7 @@ function RecoverySignDialog({
   const current = queue[0];
   const leftSigs = items.reduce((n, item) => n + gapOf(item), 0);
   const wpkh = Boolean(compiled?.ok && (isWpkhDescriptor(compiled.descriptor) || isTrKeyPath(compiled.descriptor)));
+  const taprootTree = Boolean(compiled?.ok && /^tr\(/i.test(compiled.descriptor) && !isTrKeyPath(compiled.descriptor));
   const registerFirst = transport === "ledger" && !wpkh && !isHmacHex(hmac);
 
   function take(text: string) {
@@ -1093,6 +1094,7 @@ function RecoverySignDialog({
                   <span className="mt-0.5 block text-xs text-fg-muted">{t("rec.txGap", { n: gapOf(current) })}</span>
                 </p>
                 {registerFirst ? <p className="text-xs text-pretty text-fg-muted">{t("rec.ledgerReg")}</p> : null}
+                {taprootTree && (transport === "ledger" || transport === "bitbox") ? <p className="text-xs text-pretty text-fg-muted">{t("hw.taprootNeed")}</p> : null}
                 {transport === "qr" ? (
                   <>
                     <QrPreview value={current.psbt} label={t("tx.exportQr")} />

@@ -305,9 +305,7 @@ export function ledgerPolicyReady(policy: Bip388Policy): { ok: true; policy: Bip
     if (prepared.keys.length !== 1) return { ok: false, error: "hw.err.needKeys" };
     return { ok: true, policy: prepared };
   }
-  if (/^tr\(/i.test(prepared.template.replace(/\s+/g, ""))) {
-    return { ok: false, error: "hw.err.taprootTree" };
-  }
+  // tr(KEY,TREE) is a normal BIP388 policy. Ledger Bitcoin app >= 2.2.0, BitBox02 firmware >= 9.21.0.
   if (!prepared.template.startsWith("wsh(")) {
     return { ok: false, error: "hw.err.template" };
   }
