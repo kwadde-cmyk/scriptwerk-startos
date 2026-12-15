@@ -106,10 +106,10 @@ function looksExpert(s: { reuseKeys: boolean; nesting: Nesting; stages: Stage[];
   );
 }
 
-function easyStages(stages: Stage[]): Stage[] {
+function easyStages(stages: Stage[], taproot = false): Stage[] {
   return stages.map((s) => ({
     ...s,
-    hash: false,
+    hash: taproot ? true : false,
     andv: false,
     sorted: false,
     delay: s.lock === "after" ? s.delay : Math.min(s.delay, 65534),
@@ -419,6 +419,14 @@ export const useStudio = create<StudioState>()(
       },
       setOutputKind: (outputKind) => {
         if (!isOutputKind(outputKind)) return;
+        const cur = get();
+        if (outputKind === "taproot" && !policyIsFrozen(cur.policyMode)) {
+          mutate({
+            outputKind,
+            stages: cur.stages.map((s) => ({ ...s, hash: true, sorted: false, andv: false })),
+          });
+          return;
+        }
         mutate({ outputKind });
       },
       setMode: (mode) => {
@@ -437,7 +445,7 @@ export const useStudio = create<StudioState>()(
             mode: "easy",
             reuseKeys: false,
             maxOlder: 65534,
-            ...applyStageTree(easyStages(stages), keys, network, false, "late"),
+            ...applyStageTree(easyStages(stages, cur.outputKind === "taproot"), keys, network, false, "late"),
           });
           return;
         }

@@ -43,8 +43,9 @@ export function StageBuilder() {
   }
 
   function addStage() {
+    const taproot = useStudio.getState().outputKind === "taproot";
     if (!stages.length) {
-      setStages(defaultStages());
+      setStages(defaultStages().map((s) => (taproot ? { ...s, hash: true } : s)));
       return;
     }
     const spec = nextStageSpec(stages, maxOlder, tip);
@@ -56,6 +57,7 @@ export function StageBuilder() {
         lock: spec.lock === "after" ? "after" : undefined,
         k: 1,
         keys: [],
+        hash: taproot ? true : undefined,
       },
     ]);
   }
@@ -448,6 +450,7 @@ function StageCard({
           <button
             type="button"
             aria-pressed={!stage.hash}
+            disabled={useStudio.getState().outputKind === "taproot"}
             onClick={() => onChange({ ...stage, hash: false })}
             className={
               !stage.hash

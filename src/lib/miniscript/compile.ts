@@ -6,6 +6,39 @@ import { descsumCreate, CHILD_PATH_FORMS, rewriteDescriptorChildPath, stripCheck
 import { deriveAddressesLocal } from "../bitcoind/derive-local.ts";
 import { compileStages, aliasReuseKeys, splitDisjuncts, stageKeyOrderVariants, type Nesting, type Stage } from "./stages.ts";
 
+
+function forcePkh(node: MsNode): MsNode {
+  switch (node.kind) {
+    case "pk":
+      return { ...node, kind: "pkh" };
+    case "multi":
+      return {
+        id: node.id,
+        kind: "thresh",
+        k: node.k,
+        children: node.keys.map((key, i) => {
+          const pk: MsNode = { id: `${node.id}_${i}`, kind: "pkh", key };
+          return i === 0 ? pk : { id: `${node.id}_a${i}`, kind: "wrap", wrap: "a", child: pk };
+        }),
+      };
+    case "and_v":
+    case "and_b":
+    case "or_i":
+    case "or_d":
+    case "or_c":
+    case "or_b":
+      return { ...node, left: forcePkh(node.left), right: forcePkh(node.right) };
+    case "andor":
+      return { ...node, x: forcePkh(node.x), y: forcePkh(node.y), z: forcePkh(node.z) };
+    case "thresh":
+      return { ...node, children: node.children.map(forcePkh) };
+    case "wrap":
+      return { ...node, child: forcePkh(node.child) };
+    default:
+      return node;
+  }
+}
+
 export function compileMiniscript(node: MsNode, compact = true): string {
   const raw = compileNode(node);
   return compact ? raw.replace(/\s+/g, "") : raw;
@@ -154,7 +187,8 @@ export function compileDescriptor(
       error: "Es fehlen noch Bausteine (leere Slots).",
     };
   }
-  const tree = reuse ? aliasReuseKeys(node) : node;
+  const base = reuse ? aliasReuseKeys(node) : node;
+  const tree = outputKind === "taproot" ? forcePkh(base) : base;
   const miniscript = compileMiniscript(tree);
   const inner = rewriteSortedMultiForCore(substituteKeys(miniscript, expandAliasKeys(tree, keys, reuse)), tree);
   const leaves = outputKind === "taproot"
