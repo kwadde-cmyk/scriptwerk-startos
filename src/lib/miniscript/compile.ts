@@ -129,9 +129,9 @@ export function formatKeyExpr(k: KeyEntry): string {
  * A lone pk() or pkh() is native SegWit singlesig. Every other policy stays wsh().
  * An imported wsh(pk(…)) is a different address and is not rewritten.
  */
-export function wrapDescriptor(inner: string): string {
+export function wrapDescriptor(inner: string, kind: "segwit" | "taproot" = "segwit"): string {
   const bare = inner.match(/^(?:pkh|pk)\(([^()]+)\)$/);
-  if (bare) return `wpkh(${bare[1]})`;
+  if (bare) return kind === "taproot" ? `tr(${bare[1]})` : `wpkh(${bare[1]})`;
   return `wsh(${inner})`;
 }
 
@@ -139,6 +139,7 @@ export function compileDescriptor(
   node: MsNode,
   keys: KeyEntry[],
   reuse = true,
+  outputKind: "segwit" | "taproot" = "segwit",
 ): { ok: boolean; miniscript: string; descriptor: string; error?: string } {
   if (hasHoles(node)) {
     return {
@@ -151,13 +152,14 @@ export function compileDescriptor(
   const tree = reuse ? aliasReuseKeys(node) : node;
   const miniscript = compileMiniscript(tree);
   const inner = rewriteSortedMultiForCore(substituteKeys(miniscript, expandAliasKeys(tree, keys, reuse)), tree);
-  const descriptor = descsumCreate(wrapDescriptor(inner));
+  const descriptor = descsumCreate(wrapDescriptor(inner, outputKind));
   return { ok: true, miniscript, descriptor };
 }
 
 let cachedNode: MsNode | null = null;
 let cachedKeys: KeyEntry[] | undefined;
 let cachedReuse: boolean | undefined;
+let cachedKind: "segwit" | "taproot" | undefined;
 let cachedOut: ReturnType<typeof compileDescriptor> | null = null;
 
 /** Same root/keys refs (Zustand) skip a second compile in Interpreter / Export / Node. */
@@ -165,17 +167,19 @@ export function compileDescriptorCached(
   node: MsNode | null,
   keys: KeyEntry[],
   reuse = true,
+  outputKind: "segwit" | "taproot" = "segwit",
 ): ReturnType<typeof compileDescriptor> | null {
   if (!node) {
     cachedNode = null;
     cachedOut = null;
     return null;
   }
-  if (node === cachedNode && keys === cachedKeys && reuse === cachedReuse) return cachedOut;
+  if (node === cachedNode && keys === cachedKeys && reuse === cachedReuse && outputKind === cachedKind) return cachedOut;
   cachedNode = node;
   cachedKeys = keys;
   cachedReuse = reuse;
-  cachedOut = compileDescriptor(node, keys, reuse);
+  cachedKind = outputKind;
+  cachedOut = compileDescriptor(node, keys, reuse, outputKind);
   return cachedOut;
 }
 

@@ -58,6 +58,14 @@ export function isWpkhDescriptor(src: string): boolean {
   return /^wpkh\(/i.test(stripChecksum(src.replace(/\s+/g, "")));
 }
 
+/** Key-path Taproot: tr(one key), no script tree. */
+export function isTrKeyPath(src: string): boolean {
+  const body = stripChecksum(src.replace(/\s+/g, ""));
+  const m = body.match(/^tr\((.*)\)$/i);
+  if (!m) return false;
+  return !m[1]!.includes(",") && !m[1]!.includes("{");
+}
+
 export function descriptorsEquivalent(a: string, b: string): boolean {
   if (!a.trim() || !b.trim()) return false;
   return ensureDescriptor(a) === ensureDescriptor(b);
@@ -89,6 +97,7 @@ export function compiledForStudio(s: {
   root: MsNode | null;
   keys: KeyEntry[];
   reuseKeys: boolean;
+  outputKind?: "segwit" | "taproot";
 }): ReturnType<typeof compileDescriptor> | null {
   if (policyIsFrozen(s.policyMode) && s.originalDescriptor) {
     if (frozenCache?.src === s.originalDescriptor) return frozenCache.out;
@@ -96,7 +105,7 @@ export function compiledForStudio(s: {
     frozenCache = { src: s.originalDescriptor, out };
     return out;
   }
-  return compileDescriptorCached(s.root, s.keys, s.reuseKeys);
+  return compileDescriptorCached(s.root, s.keys, s.reuseKeys, s.outputKind === "taproot" ? "taproot" : "segwit");
 }
 
 export function inferReuse(stages: Stage[]): boolean {

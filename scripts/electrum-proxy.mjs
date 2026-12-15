@@ -202,6 +202,8 @@ export async function expandDescriptorSpots(desc, spots) {
       throw new Error(msg.includes("not sane") ? "tx.err.sane" : "tx.err.script");
     }
     const script = out.getWitnessScript();
+    const taproot = Boolean(out.isTaproot?.());
+    const internal = taproot ? asHex(out.getPayment?.()?.internalPubkey) : "";
     const map = out.expand()?.expansionMap ?? {};
     const derivations = [];
     const seen = new Set();
@@ -209,7 +211,8 @@ export async function expandDescriptorSpots(desc, spots) {
       const pubkey = asHex(info?.pubkey);
       const fingerprint = asHex(info?.masterFingerprint);
       const path = String(info?.path ?? "");
-      if (pubkey.length !== 66 || fingerprint.length !== 8 || !path || seen.has(pubkey)) continue;
+      const keyOk = pubkey.length === 66 || (taproot && pubkey.length === 64);
+      if (!keyOk || fingerprint.length !== 8 || !path || seen.has(pubkey)) continue;
       seen.add(pubkey);
       derivations.push({ pubkey, fingerprint, path });
     }
@@ -217,6 +220,7 @@ export async function expandDescriptorSpots(desc, spots) {
       address: out.getAddress(),
       witnessScript: script ? Buffer.from(script).toString("hex") : "",
       derivations,
+      tapInternal: internal.length === 64 ? internal : "",
     });
   }
   return { status: 200, body: JSON.stringify({ result: { items } }) };
