@@ -4,9 +4,6 @@
 import net from "node:net";
 import tls from "node:tls";
 import crypto from "node:crypto";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const { xOnlyPointAddTweak } = require("@bitcoinerlab/secp256k1");
 
 export function electrumEnvUrl() {
   return String(process.env.ELECTRUM_URL ?? "").trim();
@@ -236,8 +233,14 @@ function walkTapTree(node) {
   return { hash: leafHash(script, version), leaves: [{ script, version, siblings: [] }] };
 }
 
-function tapLeavesFromPayment(pay) {
+async function tapLeavesFromPayment(pay) {
   if (!pay?.scriptTree || !pay.internalPubkey) return [];
+  let xOnlyPointAddTweak;
+  try {
+    ({ xOnlyPointAddTweak } = await import("@bitcoinerlab/secp256k1"));
+  } catch {
+    return [];
+  }
   const tree = walkTapTree(pay.scriptTree);
   const internal = Buffer.from(pay.internalPubkey);
   const tweak = taggedHash("TapTweak", Buffer.concat([internal, tree.hash]));
@@ -286,7 +289,7 @@ export async function expandDescriptorSpots(desc, spots) {
       witnessScript: script ? Buffer.from(script).toString("hex") : "",
       derivations,
       tapInternal: internal.length === 64 ? internal : "",
-      tapLeaves: pay?.scriptTree ? tapLeavesFromPayment(pay) : [],
+      tapLeaves: pay?.scriptTree ? await tapLeavesFromPayment(pay) : [],
     });
   }
   return { status: 200, body: JSON.stringify({ result: { items } }) };
