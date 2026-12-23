@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.1.75:0',
+  version: '0.1.76:0',
   releaseNotes: {
     en_US:
-      'Updated Scriptwerk to 0.1.75. QR videos play more slowly so weaker cameras can read them, and an enlarged QR fills most of the screen; click outside it or press Esc to close it.',
+      'Updated Scriptwerk to 0.1.76. Taproot is a main switch: key-path and script-tree wallets, signed on Ledger (Bitcoin app 2.2.0 or newer, 2.6.0 recommended) and BitBox02 (firmware 9.21.0 or newer). Recovery transactions can be prepared for still-locked coins; the send button stays disabled until the timelock opens. Report vulnerabilities to the OpenPGP key in SECURITY.md.',
     de_DE:
-      'Scriptwerk auf 0.1.75 aktualisiert. QR-Videos laufen langsamer, damit schwächere Kameras sie lesen können, und ein vergrößerter QR füllt fast den ganzen Bildschirm; Klick daneben oder Esc schließt ihn.',
+      'Scriptwerk auf 0.1.76 aktualisiert. Taproot ist ein Hauptschalter: Key-Path- und Script-Tree-Wallets, signiert auf Ledger (Bitcoin-App ab 2.2.0, empfohlen 2.6.0) und BitBox02 (Firmware ab 9.21.0). Recovery-Transaktionen lassen sich für noch gesperrte Coins vorbereiten; der Senden-Button bleibt deaktiviert, bis der Timelock aufgeht. Schwachstellen an den OpenPGP-Schlüssel in SECURITY.md melden.',
     es_ES:
-      'Scriptwerk actualizado a 0.1.75. Los QR en vídeo avanzan más despacio para que las cámaras débiles los lean, y un QR ampliado ocupa casi toda la pantalla; pulsa fuera o Esc para cerrarlo.',
+      'Scriptwerk actualizado a 0.1.76. Taproot es un interruptor principal: monederos de key-path y script-tree, firmados en Ledger (app Bitcoin 2.2.0 o posterior, 2.6.0 recomendada) y BitBox02 (firmware 9.21.0 o posterior). Las transacciones de recuperación se pueden preparar para monedas aún bloqueadas; el botón de envío permanece desactivado hasta que abra el timelock. Reporta vulnerabilidades a la clave OpenPGP en SECURITY.md.',
     pl_PL:
-      'Zaktualizowano Scriptwerk do 0.1.75. QR wideo odtwarzają się wolniej, żeby słabsze kamery je odczytały, a powiększony QR zajmuje prawie cały ekran; kliknij obok albo naciśnij Esc, by zamknąć.',
+      'Zaktualizowano Scriptwerk do 0.1.76. Taproot to główny przełącznik: portfele key-path i script-tree, podpisywane na Ledgerze (aplikacja Bitcoin 2.2.0 lub nowsza, zalecane 2.6.0) i BitBox02 (firmware 9.21.0 lub nowszy). Transakcje recovery można przygotować dla jeszcze zablokowanych coinów; przycisk wysyłki pozostaje wyłączony, aż otworzy się timelock. Zgłaszaj podatności do klucza OpenPGP w SECURITY.md.',
     fr_FR:
-      'Scriptwerk mis à jour en 0.1.75. Les QR vidéo avancent plus lentement pour que les caméras faibles les lisent, et un QR agrandi occupe presque tout l’écran ; cliquez à côté ou appuyez sur Échap pour le fermer.',
+      'Scriptwerk mis à jour en 0.1.76. Taproot est un interrupteur principal : portefeuilles key-path et script-tree, signés sur Ledger (app Bitcoin 2.2.0 ou plus récente, 2.6.0 recommandée) et BitBox02 (firmware 9.21.0 ou plus récent). Les transactions de recovery se préparent pour des coins encore verrouillés ; le bouton d’envoi reste désactivé jusqu’à l’ouverture du timelock. Signalez les vulnérabilités à la clé OpenPGP dans SECURITY.md.',
   },
   migrations: {
     up: async () => {},
