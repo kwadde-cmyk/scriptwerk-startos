@@ -3,6 +3,10 @@
 
 import net from "node:net";
 import tls from "node:tls";
+import crypto from "node:crypto";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { xOnlyPointAddTweak } = require("@bitcoinerlab/secp256k1");
 
 export function electrumEnvUrl() {
   return String(process.env.ELECTRUM_URL ?? "").trim();
@@ -186,6 +190,66 @@ async function deriveAddresses(desc, from, to) {
   return addresses;
 }
 
+
+function taggedHash(tag, data) {
+  const t = crypto.createHash("sha256").update(tag).digest();
+  return crypto.createHash("sha256").update(Buffer.concat([t, t, data])).digest();
+}
+
+function compactSize(n) {
+  if (n < 0xfd) return Buffer.from([n]);
+  if (n <= 0xffff) {
+    const b = Buffer.alloc(3);
+    b[0] = 0xfd;
+    b.writeUInt16LE(n, 1);
+    return b;
+  }
+  const b = Buffer.alloc(5);
+  b[0] = 0xfe;
+  b.writeUInt32LE(n, 1);
+  return b;
+}
+
+function leafHash(script, version) {
+  return taggedHash("TapLeaf", Buffer.concat([Buffer.from([version]), compactSize(script.length), script]));
+}
+
+function branchHash(a, b) {
+  const [l, r] = Buffer.compare(a, b) < 0 ? [a, b] : [b, a];
+  return taggedHash("TapBranch", Buffer.concat([l, r]));
+}
+
+function walkTapTree(node) {
+  if (Array.isArray(node)) {
+    const L = walkTapTree(node[0]);
+    const R = walkTapTree(node[1]);
+    return {
+      hash: branchHash(L.hash, R.hash),
+      leaves: [
+        ...L.leaves.map((leaf) => ({ ...leaf, siblings: [...leaf.siblings, R.hash] })),
+        ...R.leaves.map((leaf) => ({ ...leaf, siblings: [...leaf.siblings, L.hash] })),
+      ],
+    };
+  }
+  const script = Buffer.from(node.output);
+  const version = Number(node.version ?? 0xc0) & 0xff;
+  return { hash: leafHash(script, version), leaves: [{ script, version, siblings: [] }] };
+}
+
+function tapLeavesFromPayment(pay) {
+  if (!pay?.scriptTree || !pay.internalPubkey) return [];
+  const tree = walkTapTree(pay.scriptTree);
+  const internal = Buffer.from(pay.internalPubkey);
+  const tweak = taggedHash("TapTweak", Buffer.concat([internal, tree.hash]));
+  const tweaked = xOnlyPointAddTweak(internal, tweak);
+  if (!tweaked?.xOnlyPubkey) return [];
+  return tree.leaves.map((leaf) => ({
+    script: leaf.script.toString("hex"),
+    version: leaf.version,
+    controlBlock: Buffer.concat([Buffer.from([leaf.version | tweaked.parity]), internal, ...leaf.siblings]).toString("hex"),
+  }));
+}
+
 export async function expandDescriptorSpots(desc, spots) {
   const { Output } = await import("@bitcoinerlab/descriptors");
   const body = String(desc ?? "").replace(/#[a-z0-9]+$/i, "");
@@ -216,11 +280,13 @@ export async function expandDescriptorSpots(desc, spots) {
       seen.add(pubkey);
       derivations.push({ pubkey, fingerprint, path });
     }
+    const pay = taproot ? out.getPayment() : null;
     items.push({
       address: out.getAddress(),
       witnessScript: script ? Buffer.from(script).toString("hex") : "",
       derivations,
       tapInternal: internal.length === 64 ? internal : "",
+      tapLeaves: pay?.scriptTree ? tapLeavesFromPayment(pay) : [],
     });
   }
   return { status: 200, body: JSON.stringify({ result: { items } }) };
