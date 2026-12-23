@@ -8,9 +8,9 @@ export const short = {
 
 export const long = {
   en_US:
-    'Build SegWit miniscript policies, or a wpkh singlesig when there is one key and no timelock. Check them on Bitcoin Core, watch coins via Fulcrum or Electrs, then build, sign on Ledger or BitBox, and send a transaction. No seed is stored.',
+    'Build SegWit or Taproot miniscript policies, or a wpkh / tr(KEY) singlesig when there is one key and no timelock. Check them on Bitcoin Core, watch coins via Fulcrum or Electrs, then build, sign on Ledger or BitBox, and send a transaction. No seed is stored.',
   de_DE:
-    'SegWit-Miniscript-Policies bauen, oder wpkh bei einem Key ohne Timelock. An Bitcoin Core prüfen, Coins über Fulcrum oder Electrs beobachten, dann eine Transaktion bauen, auf Ledger oder BitBox signieren und abschicken. Kein Seed.',
+    'SegWit- oder Taproot-Miniscript-Policies bauen, oder wpkh / tr(KEY) bei einem Key ohne Timelock. An Bitcoin Core prüfen, Coins über Fulcrum oder Electrs beobachten, dann eine Transaktion bauen, auf Ledger oder BitBox signieren und abschicken. Kein Seed.',
   es_ES:
     'Crea políticas miniscript SegWit, o un singlesig wpkh con una clave y sin bloqueo temporal. Compruébalas en Bitcoin Core, observa monedas con Fulcrum o Electrs, y construye, firma en Ledger o BitBox y envía una transacción. No guarda ninguna semilla.',
   pl_PL:
