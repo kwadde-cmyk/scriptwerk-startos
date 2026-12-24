@@ -253,17 +253,39 @@ async function tapLeavesFromPayment(pay) {
   }));
 }
 
+/** BIP-388 `<a;b>/*` → receive `a/*` or change `b/*`. The descriptors library treats `change` as the multipath tuple value, so `<2;3>` cannot use change=0. */
+function descriptorForChange(desc, change) {
+  return String(desc ?? "").replace(/\/<(\d+);(\d+)>(\/\*)?/g, (_m, a, b, star) => {
+    const pick = change ? b : a;
+    return `/${pick}${star ?? "/*"}`;
+  });
+}
+
+function collectExpansionMaps(exp) {
+  const maps = [];
+  if (exp?.expansionMap) maps.push(exp.expansionMap);
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.expansionMap) maps.push(node.expansionMap);
+    if (node.left) walk(node.left);
+    if (node.right) walk(node.right);
+  };
+  walk(exp?.tapTreeInfo);
+  return maps;
+}
+
 export async function expandDescriptorSpots(desc, spots) {
   const { Output } = await import("@bitcoinerlab/descriptors");
-  const body = String(desc ?? "").replace(/#[a-z0-9]+$/i, "");
-  if (!body) throw new Error("tx.err.script");
+  const raw = String(desc ?? "").replace(/#[a-z0-9]+$/i, "");
+  if (!raw) throw new Error("tx.err.script");
   const items = [];
   for (const spot of (Array.isArray(spots) ? spots : []).slice(0, 40)) {
     const change = Number(spot?.change) ? 1 : 0;
     const index = Math.max(0, Math.floor(Number(spot?.index) || 0));
+    const body = descriptorForChange(raw, change);
     let out;
     try {
-      out = new Output({ descriptor: body, index, change, checksumRequired: false });
+      out = new Output({ descriptor: body, index, checksumRequired: false });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       throw new Error(msg.includes("not sane") ? "tx.err.sane" : "tx.err.script");
@@ -271,17 +293,19 @@ export async function expandDescriptorSpots(desc, spots) {
     const script = out.getWitnessScript();
     const taproot = Boolean(out.isTaproot?.());
     const internal = taproot ? asHex(out.getPayment?.()?.internalPubkey) : "";
-    const map = out.expand()?.expansionMap ?? {};
+    const expanded = out.expand() ?? {};
     const derivations = [];
     const seen = new Set();
-    for (const info of Object.values(map)) {
-      const pubkey = asHex(info?.pubkey);
-      const fingerprint = asHex(info?.masterFingerprint);
-      const path = String(info?.path ?? "");
-      const keyOk = pubkey.length === 66 || (taproot && pubkey.length === 64);
-      if (!keyOk || fingerprint.length !== 8 || !path || seen.has(pubkey)) continue;
-      seen.add(pubkey);
-      derivations.push({ pubkey, fingerprint, path });
+    for (const map of collectExpansionMaps(expanded)) {
+      for (const info of Object.values(map)) {
+        const pubkey = asHex(info?.pubkey);
+        const fingerprint = asHex(info?.masterFingerprint);
+        const path = String(info?.path ?? "");
+        const keyOk = pubkey.length === 66 || (taproot && pubkey.length === 64);
+        if (!keyOk || fingerprint.length !== 8 || !path || seen.has(pubkey)) continue;
+        seen.add(pubkey);
+        derivations.push({ pubkey, fingerprint, path });
+      }
     }
     const pay = taproot ? out.getPayment() : null;
     items.push({
