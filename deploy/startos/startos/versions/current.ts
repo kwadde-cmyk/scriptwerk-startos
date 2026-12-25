@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.1.79:0',
+  version: '0.1.80:0',
   releaseNotes: {
     en_US:
-      'Updated Scriptwerk to 0.1.79. Ledger registration errors now name the real Nano S limit (template 192, parsed policy 320, depth, Taproot tree) instead of a SegWit sortedmulti hint. The BIP-388 size meter is only in the USB / Ledger window. Loading a saved Taproot policy restores Taproot mode. Report vulnerabilities to the OpenPGP key in SECURITY.md.',
+      'Updated Scriptwerk to 0.1.80. The Nano S parser meter now uses the Bitcoin app ABI sizes, so a Taproot policy under 192 template bytes is flagged when the parsed policy exceeds 320 bytes. Taproot can compile k-of-n as multi_a for Ledger Nano S; switching changes addresses. Saved pkh Taproot policies keep their addresses. Report vulnerabilities to the OpenPGP key in SECURITY.md.',
     de_DE:
-      'Scriptwerk auf 0.1.79 aktualisiert. Ledger-Registrierungsfehler nennen jetzt das echte Nano-S-Limit (Template 192, Parser 320, Tiefe, Taproot-Baum) statt eines SegWit-sortedmulti-Hinweises. Die BIP-388-Größenanzeige steht nur noch im USB-/Ledger-Fenster. Laden einer gespeicherten Taproot-Policy stellt den Taproot-Modus wieder her. Schwachstellen an den OpenPGP-Schlüssel in SECURITY.md melden.',
+      'Scriptwerk auf 0.1.80 aktualisiert. Die Nano-S-Parseranzeige nutzt jetzt die ABI-Größen der Bitcoin-App, damit eine Taproot-Policy unter 192 Template-Bytes auffällt, wenn die Parser-Größe 320 Bytes übersteigt. Taproot kann k-von-n als multi_a für Ledger Nano S kompilieren; Umschalten ändert die Adressen. Gespeicherte pkh-Taproot-Policies behalten ihre Adressen. Schwachstellen an den OpenPGP-Schlüssel in SECURITY.md melden.',
     es_ES:
-      'Scriptwerk actualizado a 0.1.79. Los errores de registro en Ledger indican ahora el límite real del Nano S (plantilla 192, política parseada 320, profundidad, árbol Taproot) en lugar de un aviso SegWit sortedmulti. El medidor BIP-388 queda solo en la ventana USB / Ledger. Cargar una política Taproot guardada restaura el modo Taproot. Reporta vulnerabilidades a la clave OpenPGP en SECURITY.md.',
+      'Scriptwerk actualizado a 0.1.80. El medidor del parser Nano S usa ahora los tamaños ABI de la app Bitcoin, así que una política Taproot bajo 192 bytes de plantilla se marca si la política parseada supera 320 bytes. Taproot puede compilar k-de-n como multi_a para Ledger Nano S; cambiarlo altera las direcciones. Las políticas Taproot pkh guardadas conservan sus direcciones. Reporta vulnerabilidades a la clave OpenPGP en SECURITY.md.',
     pl_PL:
-      'Zaktualizowano Scriptwerk do 0.1.79. Błędy rejestracji Ledgera podają teraz prawdziwy limit Nano S (szablon 192, sparsowana polityka 320, głębokość, drzewo Taproot) zamiast wskazówki SegWit sortedmulti. Wskaźnik rozmiaru BIP-388 jest tylko w oknie USB / Ledger. Wczytanie zapisanej polityki Taproot przywraca tryb Taproot. Zgłaszaj podatności do klucza OpenPGP w SECURITY.md.',
+      'Zaktualizowano Scriptwerk do 0.1.80. Wskaźnik parsera Nano S używa teraz rozmiarów ABI aplikacji Bitcoin, więc polityka Taproot poniżej 192 bajtów szablonu jest oznaczana, gdy sparsowana polityka przekracza 320 bajtów. Taproot może kompilować k-z-n jako multi_a dla Ledgera Nano S; przełączenie zmienia adresy. Zapisane polityki Taproot pkh zachowują adresy. Zgłaszaj podatności do klucza OpenPGP w SECURITY.md.',
     fr_FR:
-      'Scriptwerk mis à jour en 0.1.79. Les erreurs d’enregistrement Ledger indiquent désormais la vraie limite Nano S (modèle 192, politique analysée 320, profondeur, arbre Taproot) au lieu d’un conseil SegWit sortedmulti. L’indicateur de taille BIP-388 n’apparaît plus que dans la fenêtre USB / Ledger. Charger une politique Taproot enregistrée rétablit le mode Taproot. Signalez les vulnérabilités à la clé OpenPGP dans SECURITY.md.',
+      'Scriptwerk mis à jour en 0.1.80. L’indicateur du parseur Nano S utilise désormais les tailles ABI de l’app Bitcoin, donc une politique Taproot sous 192 octets de modèle est signalée si la politique analysée dépasse 320 octets. Taproot peut compiler k-parmi-n en multi_a pour Ledger Nano S ; changer d’option modifie les adresses. Les politiques Taproot pkh enregistrées conservent leurs adresses. Signalez les vulnérabilités à la clé OpenPGP dans SECURITY.md.',
   },
   migrations: {
     up: async () => {},
