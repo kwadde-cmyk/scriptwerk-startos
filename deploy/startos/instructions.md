@@ -28,4 +28,4 @@ USB and the camera need desktop Chrome or Edge with WebHID. The StartOS webview 
 
 ## Backup
 
-Policy state lives in the **browser** (`localStorage`), not in the service volume. Export descriptors or BSMS before wiping the service. The USB / Ledger window shows the BIP-388 template length and Nano S parser limits. A StartOS backup of this package does not contain your keys. Scriptwerk does not store a seed.
+Policy state lives in the **browser** (`localStorage`), not in the service volume. Export descriptors or BSMS before wiping the service. The USB / Ledger window shows the BIP-388 template length and Nano S parser limits. Taproot can use compact `multi_a` for Ledger Nano S; switching changes addresses. A StartOS backup of this package does not contain your keys. Scriptwerk does not store a seed.

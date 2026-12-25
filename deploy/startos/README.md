@@ -50,7 +50,7 @@ StartOS backup includes volume `main` only — that is `store.json` (RPC user). 
 2. StartOS backup does not contain keys or policies.
 3. Ledger and BitBox USB need a desktop Chromium with WebHID. The StartOS webview and most phones cannot register hardware.
 4. Same-device Core RPC is injected and locked. A different node works only after unlocking the Node dialog; the host proxy is then skipped so the form URL and password are used.
-5. Policies are SegWit `wsh()` or Taproot `tr()` miniscript. One key and no timelock is `wpkh` or key-path `tr(KEY)`. An imported `wsh(pk(…))` is kept. Taproot script trees use an unspendable NUMS internal key. `pk()` is SegWit-only; Taproot uses `pkh()`.
+5. Policies are SegWit `wsh()` or Taproot `tr()` miniscript. One key and no timelock is `wpkh` or key-path `tr(KEY)`. An imported `wsh(pk(…))` is kept. Taproot script trees use an unspendable NUMS internal key. Taproot can compile k-of-n as `multi_a` (compact / Nano S) or keep `pkh()`. Switching changes addresses. Saved `pkh` Taproot policies stay `pkh`.
 6. Relative timelock ceiling is a studio setting; some companion apps reject the Bitcoin maximum.
 7. Deprecated npm warnings during the image build (Ledger helper, chart lib, ESLint) do not change the runtime.
 
