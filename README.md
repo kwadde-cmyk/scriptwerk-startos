@@ -10,7 +10,7 @@ Desktop and mobile, English / German. The Bitcoin node may live on another machi
 - **Stages** — k-of-n, relative timelock (`older` / CSV) or absolute block height (`after` / CLTV), keys that must always co-sign (`A + (B or C)`), several recovery stages. One key and no timelock is native SegWit singlesig (`wpkh`) or Taproot key-path (`tr(KEY)`). An imported `wsh(pk(…))` stays that descriptor.
 - **Timelock ceiling (Expert)** — 65534 (default, Nunchuk-compatible) or 65535 (Bitcoin maximum). Nunchuk rejects 65535.
 - **Structure (Expert)** — late or early first in the descriptor (same paths, different checksum)
-- **pk / pkh and 2-of-2 (Expert)** — per stage `pk` or `pkh`; 2-of-2 as `multi` or `and_v`. Taproot (`tr`) can compile k-of-n as `multi_a` (compact / Nano S) or keep `pkh`. Switching changes addresses. Saved `pkh` Taproot policies stay `pkh`.
+- **pk / pkh and 2-of-2 (Expert)** — per stage `pk` or `pkh`; 2-of-2 as `multi` or `and_v`. Standard mode compiles the compact variant: Taproot `pk` / `multi_a`, SegWit `pk` / `multi`. The Expert tab has a `pkh` fallback for both Taproot and SegWit. Switching changes addresses. Saved `pkh` policies keep their addresses.
 - **Policy tree** — zoom; tapping a stage highlights its branch. A button next to the zoom controls colors open and locked paths.
 - **Keys** — name, fingerprint, A Master / A1 Child kept separate; import via text, QR, file, USB. Each key shows used / unused; **Delete unused** button
 - **Key reuse (Expert)** — Off: one fingerprint = one signing slot; import child keys A1, A2, … On: the same xpub with an incrementing derivation in several stages
@@ -154,7 +154,7 @@ Desktop und Mobil, Deutsch/Englisch. Bitcoin-Node darf auf einer anderen Maschin
 - **Stufen** — k-von-n, relatives Timelock (`older` / CSV) oder absolute Blockhöhe (`after` / CLTV), Keys die immer mitunterschreiben (`A + (B oder C)`), mehrere Recovery-Stufen. Ein Key ohne Timelock ist natives SegWit-Singlesig (`wpkh`) oder Taproot-Key-Path (`tr(KEY)`). Ein importiertes `wsh(pk(…))` bleibt dieser Descriptor.
 - **Timelock-Maximum (Experte)** — 65534 (Default, Nunchuk-kompatibel) oder 65535 (Bitcoin-Maximum). Nunchuk lehnt 65535 ab.
 - **Struktur (Experte)** — Spät oder früh zuerst im Descriptor (gleiche Pfade, andere Checksumme)
-- **pk / pkh und 2-von-2 (Experte)** — je Stufe `pk` oder `pkh`; 2-von-2 als `multi` oder `and_v`. Taproot (`tr`) kann k-von-n als `multi_a` kompilieren (kompakt / Nano S) oder `pkh` behalten. Umschalten ändert die Adressen. Gespeicherte `pkh`-Taproot-Policies bleiben `pkh`.
+- **pk / pkh und 2-von-2 (Experte)** — je Stufe `pk` oder `pkh`; 2-von-2 als `multi` oder `and_v`. Der Standardmodus kompiliert die kompakte Variante: Taproot `pk` / `multi_a`, SegWit `pk` / `multi`. Im Tab Experte gibt es einen `pkh`-Fallback für Taproot und SegWit. Umschalten ändert die Adressen. Gespeicherte `pkh`-Policies behalten ihre Adressen.
 - **Policy-Baum** — Zoom, Stufen antippen hebt den Zweig hervor. Ein Button neben den Zoom-Icons färbt offene und gesperrte Pfade.
 - **Keys** — Name, Fingerprint, A Master / A1 Child getrennt; Import per Text, QR, Datei, USB. Jeder Key zeigt genutzt/unbenutzt; Button **Unbenutzte löschen**
 - **Key-Wiederverwendung (Experte)** — Aus: ein Fingerprint = ein Signing-Slot, Child-Keys A1, A2 … importieren. An: derselbe xpub mit hochzählender Ableitung in mehreren Stufen
