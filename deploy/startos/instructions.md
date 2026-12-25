@@ -28,4 +28,4 @@ USB and the camera need desktop Chrome or Edge with WebHID. The StartOS webview 
 
 ## Backup
 
-Policy state lives in the **browser** (`localStorage`), not in the service volume. Export descriptors or BSMS before wiping the service. A StartOS backup of this package does not contain your keys. Scriptwerk does not store a seed.
+Policy state lives in the **browser** (`localStorage`), not in the service volume. Export descriptors or BSMS before wiping the service. Descriptor and BSMS detail windows show the BIP-388 template length against the Ledger Nano S 192-byte cap. A StartOS backup of this package does not contain your keys. Scriptwerk does not store a seed.
