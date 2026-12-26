@@ -26,6 +26,10 @@ Descriptor tab → **Tx**, three steps:
 
 USB and the camera need desktop Chrome or Edge with WebHID. The StartOS webview cannot register or sign on hardware.
 
+## Key rotation
+
+**Rotate keys** clones the wallet under a new name. Step 4 opens one Export dialog. Step 5 checks the new receive address on the node or on Ledger/BitBox; one check is enough. Until then the right-hand button reads **Continue without check**.
+
 ## Backup
 
 Policy state lives in the **browser** (`localStorage`), not in the service volume. Export descriptors or BSMS before wiping the service. The USB / Ledger window shows the BIP-388 template length and Nano S parser limits. Standard mode uses compact `pk` / `multi_a` (Taproot) or `pk` / `multi` (SegWit). The Expert tab has a `pkh` fallback; switching changes addresses. Saved `pkh` policies keep their addresses. A StartOS backup of this package does not contain your keys. Scriptwerk does not store a seed.
