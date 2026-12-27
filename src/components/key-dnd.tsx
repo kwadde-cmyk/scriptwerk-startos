@@ -13,22 +13,30 @@ import { createPortal } from "react-dom";
 import { GripVertical } from "lucide-react";
 
 export type KeyDragPayload =
-  | { kind: "slot"; name: string; label: string }
+  | { kind: "slot"; name: string; label: string; filled?: boolean }
   | { kind: "library"; id: string; label: string };
+
+export type KeyDropTarget =
+  | { kind: "slot"; name: string }
+  | { kind: "library" };
 
 type KeyDragContextValue = {
   dragging: KeyDragPayload | null;
   dropSlot: string | null;
+  dropLibrary: boolean;
   startDrag: (event: ReactPointerEvent, payload: KeyDragPayload) => void;
 };
 
 const KeyDragContext = createContext<KeyDragContextValue | null>(null);
 
-function slotFromPoint(x: number, y: number): string | null {
+function dropFromPoint(x: number, y: number): KeyDropTarget | null {
   const hit = document.elementFromPoint(x, y);
   if (!hit) return null;
   const slot = hit.closest("[data-slot-drop]");
-  return slot?.getAttribute("data-slot-drop") || null;
+  const slotName = slot?.getAttribute("data-slot-drop");
+  if (slotName) return { kind: "slot", name: slotName };
+  if (hit.closest("[data-library-drop]")) return { kind: "library" };
+  return null;
 }
 
 function scrollParent(start: Element | null): HTMLElement | null {
@@ -60,14 +68,15 @@ export function KeyDragProvider({
   onDrop,
   children,
 }: {
-  onDrop: (payload: KeyDragPayload, slotName: string) => void;
+  onDrop: (payload: KeyDragPayload, target: KeyDropTarget) => void;
   children: ReactNode;
 }) {
   const [dragging, setDragging] = useState<KeyDragPayload | null>(null);
   const [dropSlot, setDropSlot] = useState<string | null>(null);
+  const [dropLibrary, setDropLibrary] = useState(false);
   const [ghost, setGhost] = useState<{ x: number; y: number; label: string } | null>(null);
   const payloadRef = useRef<KeyDragPayload | null>(null);
-  const dropRef = useRef<string | null>(null);
+  const dropRef = useRef<KeyDropTarget | null>(null);
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
 
@@ -76,6 +85,7 @@ export function KeyDragProvider({
     dropRef.current = null;
     setDragging(null);
     setDropSlot(null);
+    setDropLibrary(false);
     setGhost(null);
   }, []);
 
@@ -84,18 +94,21 @@ export function KeyDragProvider({
     event.preventDefault();
     event.stopPropagation();
     payloadRef.current = payload;
-    dropRef.current = slotFromPoint(event.clientX, event.clientY);
+    const initial = dropFromPoint(event.clientX, event.clientY);
+    dropRef.current = initial;
     setDragging(payload);
-    setDropSlot(dropRef.current);
+    setDropSlot(initial?.kind === "slot" ? initial.name : null);
+    setDropLibrary(initial?.kind === "library");
     setGhost({ x: event.clientX, y: event.clientY, label: payload.label });
 
     const move = (ev: PointerEvent) => {
       if (!payloadRef.current) return;
       ev.preventDefault();
       autoScroll(ev.clientX, ev.clientY);
-      const slot = slotFromPoint(ev.clientX, ev.clientY);
-      dropRef.current = slot;
-      setDropSlot(slot);
+      const target = dropFromPoint(ev.clientX, ev.clientY);
+      dropRef.current = target;
+      setDropSlot(target?.kind === "slot" ? target.name : null);
+      setDropLibrary(target?.kind === "library");
       setGhost({ x: ev.clientX, y: ev.clientY, label: payloadRef.current.label });
     };
     const up = (ev: PointerEvent) => {
@@ -103,11 +116,12 @@ export function KeyDragProvider({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       const current = payloadRef.current;
-      const slot = slotFromPoint(ev.clientX, ev.clientY) ?? dropRef.current;
+      const target = dropFromPoint(ev.clientX, ev.clientY) ?? dropRef.current;
       stop();
-      if (!current || !slot) return;
-      if (current.kind === "slot" && current.name === slot) return;
-      onDropRef.current(current, slot);
+      if (!current || !target) return;
+      if (current.kind === "slot" && target.kind === "slot" && current.name === target.name) return;
+      if (current.kind === "library" && target.kind === "library") return;
+      onDropRef.current(current, target);
     };
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
@@ -124,8 +138,8 @@ export function KeyDragProvider({
   }, [dragging]);
 
   const value = useMemo(
-    () => ({ dragging, dropSlot, startDrag }),
-    [dragging, dropSlot, startDrag],
+    () => ({ dragging, dropSlot, dropLibrary, startDrag }),
+    [dragging, dropSlot, dropLibrary, startDrag],
   );
 
   return (
@@ -152,6 +166,7 @@ export function useKeyDrag(): KeyDragContextValue {
     return {
       dragging: null,
       dropSlot: null,
+      dropLibrary: false,
       startDrag: () => {},
     };
   }

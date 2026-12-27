@@ -3,11 +3,14 @@ import { describe, it } from "node:test";
 import { BIP32 } from "@bitcoinerlab/descriptors";
 import { addLibraryKey, fromKeyEntry, type GlobalKey } from "./key-library.ts";
 import {
+  activeWalletUtxoCount,
   assignLibraryKeyToNamedSlot,
   isLibraryKeyUnused,
+  planUnassignSlotToLibrary,
   shiftSlotMaterials,
   walletSlotsForLibraryKey,
 } from "./key-slots.ts";
+import { findLibraryKey, upsertKeyEntries } from "./key-library.ts";
 import type { KeyEntry } from "./miniscript/keys.ts";
 
 function xpub(seed: number, path = "m/48'/0'/0'/2'"): string {
@@ -194,5 +197,66 @@ describe("add a key directly to the global library", () => {
     if (!json.ok) return;
     assert.equal(json.key.fingerprint, "11223344");
     assert.equal(json.key.label, "JSON key");
+  });
+});
+
+describe("drop a wallet slot onto the global library", () => {
+  it("clears the slot when the wallet has 0 UTXOs, keeps the key unused in the library, and can undo", () => {
+    const wallet = [key("A", 1, { note: "Ledger" }), key("B", 2), key("C", 3)];
+    const before = wallet.map((k) => ({ ...k, children: [...k.children] }));
+    const plan = planUnassignSlotToLibrary({
+      keys: wallet,
+      library: [],
+      slotName: "A",
+      utxoCount: activeWalletUtxoCount({ lastWatch: { checksum: "abcd", unspents: [] }, checksum: "abcd" }),
+    });
+    assert.equal(plan.action, "clear");
+    const cleared = plan.keys.find((k) => k.name === "A");
+    assert.equal(cleared?.name, "A");
+    assert.equal(cleared?.id, "k_A");
+    assert.equal(cleared?.xpub, "");
+    assert.equal(cleared?.fingerprint, "");
+    assert.equal(cleared?.note, "");
+    assert.equal(cleared?.children.length, 0);
+    assert.equal(plan.keys.find((k) => k.name === "B")?.xpub, wallet[1]?.xpub);
+    const stored = findLibraryKey(plan.library, wallet[0]!);
+    assert.ok(stored);
+    assert.equal(isLibraryKeyUnused(plan.keys, stored!), true);
+    const undone = before;
+    assert.equal(undone.find((k) => k.name === "A")?.xpub, wallet[0]?.xpub);
+    assert.equal(undone.find((k) => k.name === "A")?.note, "Ledger");
+  });
+
+  it("leaves the slot untouched and asks for rotation when the wallet still has UTXOs", () => {
+    const wallet = [key("A", 1, { note: "Ledger" }), key("B", 2)];
+    const library = upsertKeyEntries([], wallet);
+    const utxoCount = activeWalletUtxoCount({
+      lastWatch: { checksum: "ffffeeee", unspents: [{ txid: "aa" }] },
+      checksum: "ffffeeee",
+    });
+    assert.equal(utxoCount, 1);
+    const plan = planUnassignSlotToLibrary({
+      keys: wallet,
+      library,
+      slotName: "A",
+      utxoCount,
+    });
+    assert.equal(plan.action, "rotate");
+    if (plan.action !== "rotate") return;
+    assert.equal(plan.slotName, "A");
+    assert.equal(plan.notice, "lib.unassignUtxo");
+    assert.equal(plan.keys.find((k) => k.name === "A")?.xpub, wallet[0]?.xpub);
+    assert.equal(plan.keys.find((k) => k.name === "A")?.note, "Ledger");
+    assert.equal(findLibraryKey(plan.library, wallet[0]!)?.xpub, wallet[0]?.xpub);
+  });
+
+  it("ignores UTXOs from a different wallet checksum", () => {
+    assert.equal(
+      activeWalletUtxoCount({
+        lastWatch: { checksum: "oldwallet", unspents: [{}, {}] },
+        checksum: "newwallet",
+      }),
+      0,
+    );
   });
 });

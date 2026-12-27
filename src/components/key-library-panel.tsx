@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FilePick } from "@/components/qr-io";
 import { Tip } from "@/components/ui/tooltip";
-import { KeyDragHandle } from "@/components/key-dnd";
+import { KeyDragHandle, useKeyDrag } from "@/components/key-dnd";
 import { useT } from "@/lib/use-t";
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -117,6 +117,8 @@ export function KeyLibraryPanel({
   const [addError, setAddError] = useState<string | null>(null);
   const editing = library.find((k) => k.id === editId) ?? null;
   const dateLocale = locale === "en" ? "en-GB" : "de-DE";
+  const { dragging, dropLibrary } = useKeyDrag();
+  const unassignDrag = dragging?.kind === "slot" && Boolean(dragging.filled);
 
   const sorted = useMemo(
     () =>
@@ -176,7 +178,16 @@ export function KeyLibraryPanel({
   }
 
   return (
-    <div className="mt-3 border-t border-border pt-3">
+    <div
+      data-library-drop="true"
+      className={`mt-3 rounded-md border pt-3 ${
+        unassignDrag
+          ? dropLibrary
+            ? "border-primary bg-primary/10 ring-2 ring-primary"
+            : "border-dashed border-primary/70 bg-primary/5"
+          : "border-transparent"
+      }`}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-2xs font-medium tracking-[0.14em] text-fg-subtle uppercase">{t("lib.title")}</p>
         <span className="text-2xs text-fg-muted">{t("lib.count", { n: library.length })}</span>
@@ -213,6 +224,11 @@ export function KeyLibraryPanel({
           </Button>
         </div>
       </div>
+      {unassignDrag ? (
+        <p className="mt-2 rounded-md border border-primary/40 bg-elevated px-2.5 py-2 text-xs text-fg">
+          {t("lib.dropUnassign")}
+        </p>
+      ) : null}
       <p className="mt-1 text-2xs text-pretty text-fg-muted">{t("lib.blurb")}</p>
       <p className="mt-0.5 text-2xs text-fg-subtle">{t("lib.privacy")}</p>
       {sorted.length === 0 ? (

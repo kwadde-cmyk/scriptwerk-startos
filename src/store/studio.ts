@@ -22,7 +22,7 @@ import {
   sortKeyEntries,
   type KeyEntry,
 } from "@/lib/miniscript/keys";
-import { shiftSlotMaterials } from "@/lib/key-slots";
+import { clearNamedSlot, shiftSlotMaterials } from "@/lib/key-slots";
 import { buildOperator, wrapNode, type BuildParams } from "@/lib/miniscript/operators";
 import { parseAny } from "@/lib/miniscript/parser";
 import { compileDescriptor } from "@/lib/miniscript/compile";
@@ -196,6 +196,7 @@ interface StudioState {
   addKey: () => void;
   placeLibraryKey: (entry: KeyEntry, slotId?: string | null) => string;
   shiftKeySlots: (fromName: string, toName: string) => void;
+  clearKeySlot: (slotName: string) => void;
   updateKey: (id: string, patch: Partial<KeyEntry>) => void;
   removeKey: (id: string) => void;
   removeUnusedKeys: () => number;
@@ -810,6 +811,11 @@ export const useStudio = create<StudioState>()(
         const shifted = shiftSlotMaterials(ordered, fromName, toName);
         const byId = new Map(shifted.map((k) => [k.id, k]));
         mutate({ keys: get().keys.map((k) => byId.get(k.id) ?? k) });
+      },
+      clearKeySlot: (slotName) => {
+        const slot = get().keys.find((k) => k.name === slotName);
+        if (!slot?.xpub.trim()) return;
+        mutate({ keys: clearNamedSlot(get().keys, slotName) });
       },
       updateKey: (id, patch) => {
         mutate({ keys: get().keys.map((k) => (k.id === id ? { ...k, ...patch } : k)) });

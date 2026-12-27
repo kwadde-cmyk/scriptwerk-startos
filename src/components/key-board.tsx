@@ -41,9 +41,13 @@ import { KeyRound, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { useRotation } from "@/store/rotation";
 import { KeyLibraryPanel, KeyLibraryWarning, KeyStatusBadge } from "@/components/key-library-panel";
-import { KeyDragHandle, KeyDragProvider, useKeyDrag, type KeyDragPayload } from "@/components/key-dnd";
+import { KeyDragHandle, KeyDragProvider, useKeyDrag, type KeyDragPayload, type KeyDropTarget } from "@/components/key-dnd";
 import { applyLibraryKeyToSlot, findLibraryKey, isRiskyStatus, type KeyStatus } from "@/lib/key-library";
+import { activeWalletUtxoCount, planUnassignSlotToLibrary } from "@/lib/key-slots";
+import { compiledForStudio } from "@/lib/miniscript/policy-mode";
+import { checksumOf } from "@/lib/miniscript/checksum";
 import { useKeyLibrary } from "@/store/key-library";
+import { useBitcoind } from "@/store/bitcoind";
 
 export function KeyBoard({ fill = false }: { fill?: boolean }) {
   const { t } = useT();
@@ -63,9 +67,15 @@ export function KeyBoard({ fill = false }: { fill?: boolean }) {
   );
   const unusedCount = visible.filter((k) => !masters.has(k.name)).length;
   const setStartOpen = useRotation((s) => s.setStartOpen);
+  const openStartForUnassign = useRotation((s) => s.openStartForUnassign);
   const shiftKeySlots = useStudio((s) => s.shiftKeySlots);
   const placeLibraryKey = useStudio((s) => s.placeLibraryKey);
+  const clearKeySlot = useStudio((s) => s.clearKeySlot);
   const library = useKeyLibrary((s) => s.keys);
+  const upsertFromKeys = useKeyLibrary((s) => s.upsertFromKeys);
+  const lastWatch = useBitcoind((s) => s.lastWatch);
+  const lastUtxo = useBitcoind((s) => s.lastUtxo);
+  const studioSnap = useStudio((s) => s);
   const childPresent = visible.reduce((n, k) => n + k.children.filter((c) => c.xpub.trim()).length, 0);
   const childNeeded = reuseKeys
     ? childPresent
@@ -76,13 +86,36 @@ export function KeyBoard({ fill = false }: { fill?: boolean }) {
     setExpandedId(null);
   }
 
-  function onKeyDrop(payload: KeyDragPayload, slotName: string) {
+  function onKeyDrop(payload: KeyDragPayload, target: KeyDropTarget) {
+    if (target.kind === "library") {
+      if (payload.kind !== "slot") return;
+      const slot = visible.find((k) => k.name === payload.name);
+      if (!slot || !keyIsFilled(slot)) return;
+      const compiled = compiledForStudio(studioSnap);
+      const checksum = compiled?.ok ? checksumOf(compiled.descriptor) : "";
+      const utxoCount = activeWalletUtxoCount({ lastWatch, lastUtxo, checksum });
+      const plan = planUnassignSlotToLibrary({
+        keys: visible,
+        library,
+        slotName: slot.name,
+        utxoCount,
+      });
+      if (plan.action === "rotate") {
+        openStartForUnassign(slot.name);
+        return;
+      }
+      if (plan.action !== "clear") return;
+      upsertFromKeys([slot]);
+      clearKeySlot(slot.name);
+      toast.success(t("lib.unassigned", { name: slot.note.trim() || slot.name, slot: slot.name }));
+      return;
+    }
     if (payload.kind === "slot") {
-      shiftKeySlots(payload.name, slotName);
+      shiftKeySlots(payload.name, target.name);
       return;
     }
     const global = library.find((k) => k.id === payload.id) ?? findLibraryKey(library, { id: payload.id });
-    const slot = visible.find((k) => k.name === slotName);
+    const slot = visible.find((k) => k.name === target.name);
     if (!global || !slot) return;
     placeLibraryKey(applyLibraryKeyToSlot(slot, global), slot.id);
     const name = global.label || global.fingerprint;
@@ -232,7 +265,7 @@ function KeyTile({
         className={`flex min-h-10 w-full items-stretch gap-0.5 rounded-md border ${tileClass} ${dropClass}`}
       >
         <KeyDragHandle
-          payload={{ kind: "slot", name: entry.name, label: dragLabel }}
+          payload={{ kind: "slot", name: entry.name, label: dragLabel, filled }}
           label={t("keys.drag")}
         />
         <button
@@ -277,7 +310,7 @@ function KeyTile({
     >
       <div className="absolute top-2.5 left-2">
         <KeyDragHandle
-          payload={{ kind: "slot", name: entry.name, label: dragLabel }}
+          payload={{ kind: "slot", name: entry.name, label: dragLabel, filled }}
           label={t("keys.drag")}
         />
       </div>

@@ -1,4 +1,9 @@
-import { applyLibraryKeyToSlot, findLibraryKey, type GlobalKey } from "./key-library.ts";
+import {
+  applyLibraryKeyToSlot,
+  findLibraryKey,
+  upsertKeyEntries,
+  type GlobalKey,
+} from "./key-library.ts";
 import { keyIsFilled, normalizeKeyEntry, type KeyChild, type KeyEntry } from "./miniscript/keys.ts";
 
 /** Key material that moves between fixed slot letters. Slot `id` and `name` stay put. */
@@ -79,4 +84,97 @@ export function walletSlotsForLibraryKey(
 
 export function isLibraryKeyUnused(walletKeys: readonly KeyEntry[], global: GlobalKey): boolean {
   return walletSlotsForLibraryKey(walletKeys, global).length === 0;
+}
+
+export function clearSlotMaterial(slot: KeyEntry): KeyEntry {
+  return normalizeKeyEntry({
+    ...slot,
+    fingerprint: "",
+    xpub: "",
+    children: [],
+    note: "",
+    id: slot.id,
+    name: slot.name,
+  });
+}
+
+export function clearNamedSlot(keys: readonly KeyEntry[], slotName: string): KeyEntry[] {
+  return keys.map((k) => (k.name === slotName ? clearSlotMaterial(normalizeKeyEntry(k)) : normalizeKeyEntry(k)));
+}
+
+/** Count UTXOs that belong to the active wallet. A scan for another checksum does not count. */
+export function activeWalletUtxoCount(opts: {
+  lastWatch?: { checksum?: string; unspents?: readonly unknown[] } | null;
+  lastUtxo?: { coins?: readonly unknown[] } | null;
+  checksum?: string | null;
+}): number {
+  const checksum = (opts.checksum ?? "").trim();
+  const watch = opts.lastWatch;
+  if (watch) {
+    const watchSum = (watch.checksum ?? "").trim();
+    if (!checksum || !watchSum || watchSum === checksum) {
+      return watch.unspents?.length ?? 0;
+    }
+  }
+  if (!watch || (checksum && watch.checksum && watch.checksum !== checksum)) {
+    return 0;
+  }
+  return opts.lastUtxo?.coins?.length ?? 0;
+}
+
+export type UnassignSlotPlan =
+  | {
+      action: "clear";
+      keys: KeyEntry[];
+      library: GlobalKey[];
+      slotName: string;
+    }
+  | {
+      action: "rotate";
+      keys: KeyEntry[];
+      library: GlobalKey[];
+      slotName: string;
+      notice: "lib.unassignUtxo";
+    }
+  | {
+      action: "noop";
+      keys: KeyEntry[];
+      library: GlobalKey[];
+      slotName: string;
+    };
+
+/**
+ * Drop a wallet slot onto the global library.
+ * 0 UTXOs: keep the key in the library and clear the slot.
+ * >0 UTXOs: leave the slot alone and ask for key rotation.
+ */
+export function planUnassignSlotToLibrary(opts: {
+  keys: readonly KeyEntry[];
+  library: readonly GlobalKey[];
+  slotName: string;
+  utxoCount: number;
+  now?: number;
+}): UnassignSlotPlan {
+  const keys = opts.keys.map(normalizeKeyEntry);
+  const library = opts.library.map((k) => ({ ...k, children: [...k.children], rotationHistory: [...k.rotationHistory] }));
+  const slot = keys.find((k) => k.name === opts.slotName);
+  if (!slot || !keyIsFilled(slot)) {
+    return { action: "noop", keys, library, slotName: opts.slotName };
+  }
+  if (opts.utxoCount > 0) {
+    return {
+      action: "rotate",
+      keys,
+      library,
+      slotName: opts.slotName,
+      notice: "lib.unassignUtxo",
+    };
+  }
+  const nextLibrary = upsertKeyEntries(library, [slot], opts.now);
+  return {
+    action: "clear",
+    keys: clearNamedSlot(keys, opts.slotName),
+    library: nextLibrary,
+    slotName: opts.slotName,
+  };
 }
