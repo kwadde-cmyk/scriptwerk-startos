@@ -26,9 +26,13 @@ Descriptor tab → **Tx**, three steps:
 
 USB and the camera need desktop Chrome or Edge with WebHID. The StartOS webview cannot register or sign on hardware.
 
+## Keys
+
+The Keys tab keeps a global key library in the browser. Real keys from saved wallets are collected automatically. You can place a library key into a wallet slot, mark a key Active, Rotated, Compromised, or Lost, and export or import the whole library as `scriptwerk-keys.json`. That file includes xpubs. A finished key rotation records why the old key was replaced. Wallet exports still contain only the keys used by that wallet. Saved wallets keep their own frozen key copies.
+
 ## Key rotation
 
-**Rotate keys** clones the wallet under a new name. Step 4 opens one Export dialog. Step 5 checks the new receive address on the node or on Ledger/BitBox; one check is enough. Until then the right-hand button reads **Continue without check**. On a phone the rotation panel scrolls and **Continue** stays at the bottom of the panel.
+**Rotate keys** clones the wallet under a new name. Step 4 opens one Export dialog. Step 5 checks the new receive address on the node or on Ledger/BitBox; one check is enough. Until then the right-hand button reads **Continue without check**. On a phone the rotation panel scrolls and **Continue** stays at the bottom of the panel. After the replacement keys are in place, the old keys keep their rotation reason in the global library.
 
 ## Backup
 
