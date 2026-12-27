@@ -8,13 +8,13 @@ export const short = {
 
 export const long = {
   en_US:
-    'Build SegWit or Taproot miniscript policies, or a wpkh / tr(KEY) singlesig when there is one key and no timelock. Check them on Bitcoin Core, watch coins via Fulcrum or Electrs, then build, sign on Ledger or BitBox, and send a transaction. No seed is stored.',
+    'Build SegWit or Taproot miniscript policies, or a wpkh / tr(KEY) singlesig when there is one key and no timelock. Check them on Bitcoin Core, watch coins via Fulcrum or Electrs, then build, sign on Ledger or BitBox, and send a transaction. The Keys tab keeps a global key library with rotation status. No seed is stored.',
   de_DE:
-    'SegWit- oder Taproot-Miniscript-Policies bauen, oder wpkh / tr(KEY) bei einem Key ohne Timelock. An Bitcoin Core prüfen, Coins über Fulcrum oder Electrs beobachten, dann eine Transaktion bauen, auf Ledger oder BitBox signieren und abschicken. Kein Seed.',
+    'SegWit- oder Taproot-Miniscript-Policies bauen, oder wpkh / tr(KEY) bei einem Key ohne Timelock. An Bitcoin Core prüfen, Coins über Fulcrum oder Electrs beobachten, dann eine Transaktion bauen, auf Ledger oder BitBox signieren und abschicken. Der Keys-Tab führt eine globale Key-Bibliothek mit Tausch-Status. Kein Seed.',
   es_ES:
-    'Crea políticas miniscript SegWit o Taproot, o un singlesig wpkh / tr(KEY) con una clave y sin bloqueo temporal. Compruébalas en Bitcoin Core, observa monedas con Fulcrum o Electrs, y construye, firma en Ledger o BitBox y envía una transacción. No guarda ninguna semilla.',
+    'Crea políticas miniscript SegWit o Taproot, o un singlesig wpkh / tr(KEY) con una clave y sin bloqueo temporal. Compruébalas en Bitcoin Core, observa monedas con Fulcrum o Electrs, y construye, firma en Ledger o BitBox y envía una transacción. La pestaña Keys guarda una biblioteca global de claves con el estado de rotación. No guarda ninguna semilla.',
   pl_PL:
-    'Twórz polityki miniscript SegWit lub Taproot albo singlesig wpkh / tr(KEY) przy jednym kluczu bez blokady czasowej. Sprawdzaj je w Bitcoin Core, obserwuj monety przez Fulcrum lub Electrs, potem zbuduj, podpisz na Ledgerze lub BitBoxie i wyślij transakcję. Nie przechowuje seeda.',
+    'Twórz polityki miniscript SegWit lub Taproot albo singlesig wpkh / tr(KEY) przy jednym kluczu bez blokady czasowej. Sprawdzaj je w Bitcoin Core, obserwuj monety przez Fulcrum lub Electrs, potem zbuduj, podpisz na Ledgerze lub BitBoxie i wyślij transakcję. Karta Keys prowadzi globalną bibliotekę kluczy ze statusem rotacji. Nie przechowuje seeda.',
   fr_FR:
-    'Construire des politiques miniscript SegWit ou Taproot, ou un singlesig wpkh / tr(KEY) avec une clé et sans verrou temporel. Les vérifier sur Bitcoin Core, suivre les pièces via Fulcrum ou Electrs, puis construire, signer sur Ledger ou BitBox et envoyer une transaction. Aucune seed n’est stockée.',
+    'Construire des politiques miniscript SegWit ou Taproot, ou un singlesig wpkh / tr(KEY) avec une clé et sans verrou temporel. Les vérifier sur Bitcoin Core, suivre les pièces via Fulcrum ou Electrs, puis construire, signer sur Ledger ou BitBox et envoyer une transaction. L’onglet Keys conserve une bibliothèque globale de clés avec le statut de rotation. Aucune seed n’est stockée.',
 }
