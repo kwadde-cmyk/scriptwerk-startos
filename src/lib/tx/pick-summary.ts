@@ -53,3 +53,14 @@ export function pickSpendSummary(opts: {
   if (leftover < PICK_DUST_SATS) return { ...base, status: "dust", changeSats: leftover };
   return { ...base, status: "change", changeSats: leftover };
 }
+
+/** Change output the builder would create. Dust leftover and exact cover return 0. */
+export function changeOutputSats(opts: {
+  inputSats: number;
+  paySats: number;
+  feeSats: number;
+  feeFromChange: boolean;
+}): number {
+  const hit = pickSpendSummary(opts);
+  return hit.status === "change" ? hit.changeSats : 0;
+}

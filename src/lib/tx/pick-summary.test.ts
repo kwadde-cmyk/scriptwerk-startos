@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pickSpendSummary } from "./pick-summary.ts";
+import { changeOutputSats, pickSpendSummary } from "./pick-summary.ts";
 
 describe("UTXO picker spend summary", () => {
   it("reports idle and missing amount", () => {
@@ -44,5 +44,18 @@ describe("UTXO picker spend summary", () => {
   it("warns when the amount cannot spare the fee above dust", () => {
     const hit = pickSpendSummary({ inputSats: 10_000, paySats: 800, feeSats: 400, feeFromChange: false });
     assert.equal(hit.status, "amountDust");
+  });
+});
+
+describe("change output amount", () => {
+  it("returns leftover after payments and fee when that leftover is a change output", () => {
+    assert.equal(changeOutputSats({ inputSats: 250_000, paySats: 100_000, feeSats: 400, feeFromChange: false }), 150_000);
+    assert.equal(changeOutputSats({ inputSats: 250_000, paySats: 100_000, feeSats: 400, feeFromChange: true }), 149_600);
+  });
+
+  it("returns no change output when leftover is dust, exact, or short", () => {
+    assert.equal(changeOutputSats({ inputSats: 100_200, paySats: 100_000, feeSats: 400, feeFromChange: false }), 0);
+    assert.equal(changeOutputSats({ inputSats: 100_000, paySats: 100_000, feeSats: 400, feeFromChange: false }), 0);
+    assert.equal(changeOutputSats({ inputSats: 90_000, paySats: 100_000, feeSats: 400, feeFromChange: false }), 0);
   });
 });
