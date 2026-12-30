@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { QrCode, Trash2 } from "lucide-react";
+import { Coins, MapPin, QrCode, Trash2 } from "lucide-react";
 import { addressFromScan, addedSignaturePubkeys, btcToSats, buildPsbt, estimateVbytes, expandSpots, extractSignedTx, feeFromRate, mergePsbtSignatures, planPayments, samePsbtTransaction, satsFromDecimal, satsToDecimal, witnessScriptBytes, type ScriptSpot } from "@/lib/tx/psbt";
 import { broadcastReady, signatureReport } from "@/lib/tx/sigs";
 import { type UtxoHit, type WatchAddr } from "@/lib/hw/address-check";
@@ -10,7 +10,8 @@ import { evaluateCoinStatus } from "@/lib/miniscript/coin-status";
 import { describeStageSlots, type Stage } from "@/lib/miniscript/stages";
 import { lockWhen, keyHeadline } from "@/lib/miniscript/keys";
 import { coinsForPresent, inScope, openPathIndexes, pickPath, stageNeeds, type PathNeed, type RecoveryScope } from "@/lib/miniscript/recovery-select";
-import { coinLabel } from "@/lib/bip329";
+import { coinLabel, utxoPickerLabels } from "@/lib/bip329";
+import { pickSpendSummary } from "@/lib/tx/pick-summary";
 import { SpendCheckCard } from "@/components/spend-check";
 import { compiledForStudio, isTrKeyPath, isWpkhDescriptor } from "@/lib/miniscript/policy-mode";
 import { broadcastRawTx } from "@/lib/bitcoind/rpc";
@@ -168,6 +169,7 @@ function SendPane({
   const { t, locale } = useT();
   const nloc = numberLocale(locale);
   const root = useStudio((s) => s.root);
+  const labels = useStudio((s) => s.labels);
   const compiled = useStudio(compiledForStudio);
   const watch = useBitcoind((s) => s.lastWatch);
   const watchOk = watch && compiled?.ok && watch.checksum === checksumOf(compiled.descriptor) ? watch : null;
@@ -229,6 +231,25 @@ function SendPane({
   const useChange = feeOnChange && canFromChange;
   const changeLeft = useChange ? inputSats - gross - feeSats : inputSats - gross;
   const dustChange = selected.length > 0 && entered.some((r) => rowSats(r) > 0) && changeLeft > 0 && changeLeft < 546;
+  const draftCoins = coins.filter((c) => draft.includes(`${c.txid}:${c.vout}`));
+  const draftSats = draftCoins.reduce((s, c) => s + btcToSats(c.amount), 0);
+  const draftVbytes = estimateVbytes({
+    inputs: Math.max(1, draftCoins.length),
+    outputs: [...entered.map((r) => r.address), ...(changeValue ? [changeValue] : [""])],
+    sigs: size.sigs,
+    keys: size.keys,
+    scriptBytes,
+    taproot,
+    taprootTree,
+  });
+  const draftFeeSats = resolveFee(feeSource, rate, feeAbs, draftVbytes);
+  const draftFromChange = feeOnChange && draftSats - gross - draftFeeSats >= 546;
+  const pickSummary = pickSpendSummary({
+    inputSats: draftSats,
+    paySats: gross,
+    feeSats: draftFeeSats,
+    feeFromChange: draftFromChange,
+  });
 
   function confirmPick() {
     setPicked(draft);
@@ -369,21 +390,23 @@ function SendPane({
       {error ? <p className="text-xs text-pretty text-danger">{error}</p> : null}
       {dustWarn && !dustChange ? <p className="text-xs text-pretty text-warn">{t("tx.dustChange", { sats: String(changeLeft) })}</p> : null}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden">
+          <DialogHeader className="shrink-0">
             <DialogTitle>{t("tx.pick")}</DialogTitle>
-            <DialogDescription>{t("tx.pickBlurb")}</DialogDescription>
+            <DialogDescription>{t("tx.pickHint")}</DialogDescription>
           </DialogHeader>
+          <PickSpendNote summary={pickSummary} feeFromChange={draftFromChange} locale={nloc} />
           {!coins.length ? (
             <p className="text-xs text-fg-muted">{t("tx.needScan")}</p>
           ) : (
-            <ScrollArea className="max-h-80">
+            <ScrollArea className="min-h-0 max-h-80 flex-1">
             <ul className="space-y-1 pr-3">
               {coins.map((c) => {
                 const id = `${c.txid}:${c.vout}`;
                 const on = draft.includes(id);
                 const lock = coinPath(c, tip, stages, reuse, root, pathIndex);
                 const locked = lock && !lock.open && c.height > 0;
+                const tags = utxoPickerLabels(labels, c.txid, c.vout, c.address);
                 return (
                   <li key={id}>
                     <button
@@ -392,16 +415,34 @@ function SendPane({
                       onClick={() => setDraft((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))}
                       className={
                         on
-                          ? "flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-left text-xs"
-                          : "flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-left text-xs text-fg-muted"
+                          ? "flex min-h-11 w-full items-start justify-between gap-2 rounded-md bg-muted px-3 py-2 text-left text-xs"
+                          : "flex min-h-11 w-full items-start justify-between gap-2 rounded-md border border-border px-3 py-2 text-left text-xs text-fg-muted"
                       }
                     >
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate font-mono">{c.txid.slice(0, 10)}…:{c.vout}</span>
+                        {tags.addr || tags.output ? (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {tags.addr ? (
+                              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-bg/50 px-2 py-0.5 text-2xs text-fg">
+                                <MapPin className="size-3 shrink-0 text-fg-muted" aria-hidden />
+                                <span className="sr-only">{t("tx.pickAddrTag")}</span>
+                                <span className="truncate">{tags.addr}</span>
+                              </span>
+                            ) : null}
+                            {tags.output ? (
+                              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-elevated px-2 py-0.5 text-2xs text-fg">
+                                <Coins className="size-3 shrink-0 text-fg-muted" aria-hidden />
+                                <span className="sr-only">{t("tx.pickCoinTag")}</span>
+                                <span className="truncate">{tags.output}</span>
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : null}
                         {c.height <= 0 ? (
-                          <span className="block text-2xs text-fg-subtle">{t("tx.unconfirmed")}</span>
+                          <span className="mt-0.5 block text-2xs text-fg-subtle">{t("tx.unconfirmed")}</span>
                         ) : locked ? (
-                          <span className="block text-2xs text-fg-subtle">
+                          <span className="mt-0.5 block text-2xs text-fg-subtle">
                             {t("tx.lockedAt", {
                               h: lock.opensAt.toLocaleString(nloc),
                               n: lock.blocksLeft.toLocaleString(nloc),
@@ -409,7 +450,7 @@ function SendPane({
                           </span>
                         ) : null}
                       </span>
-                      <span className="shrink-0"><AmountInline btc={c.amount} /></span>
+                      <span className="shrink-0 pt-0.5"><AmountInline btc={c.amount} /></span>
                     </button>
                   </li>
                 );
@@ -417,7 +458,7 @@ function SendPane({
             </ul>
             </ScrollArea>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <Button type="button" onClick={confirmPick}>{t("tx.useCoins")}</Button>
             <Button type="button" variant="outline" onClick={() => setDraft(coins.map((c) => `${c.txid}:${c.vout}`))}>{t("tx.pickAll")}</Button>
             <Button
@@ -1374,6 +1415,40 @@ function BroadcastPane({
       {lockBlocks > 0 ? <p className="text-xs text-pretty text-fg-muted">{t("tx.lockSend", { n: lockBlocks.toLocaleString(numberLocale(locale)) })}</p> : null}
       {status !== "ready" || demo ? <p className="text-xs text-fg-muted">{t("tx.needNode")}</p> : null}
       {error ? <p className="text-xs text-pretty text-danger">{error}</p> : null}
+    </div>
+  );
+}
+
+function PickSpendNote({
+  summary,
+  feeFromChange,
+  locale,
+}: {
+  summary: ReturnType<typeof pickSpendSummary>;
+  feeFromChange: boolean;
+  locale: string;
+}) {
+  const { t } = useT();
+  const sats = (n: number) => n.toLocaleString(locale);
+  return (
+    <div className="mb-3 space-y-1 text-2xs text-pretty text-fg-muted">
+      {summary.status === "idle" ? <p>{t("tx.pickSumIdle")}</p> : null}
+      {summary.status !== "idle" ? (
+        <p>
+          {t("tx.pickSumSelected", { sats: sats(summary.inputSats) })}
+          {summary.paySats > 0
+            ? ` · ${t(feeFromChange ? "tx.pickSumNeedChange" : "tx.pickSumNeedAmount", {
+                pay: sats(summary.paySats),
+                fee: sats(summary.feeSats),
+              })}`
+            : ` · ${t("tx.pickSumNoAmount")}`}
+        </p>
+      ) : null}
+      {summary.status === "change" ? <p className="text-fg">{t("tx.pickSumChange", { sats: sats(summary.changeSats) })}</p> : null}
+      {summary.status === "exact" ? <p>{t("tx.pickSumExact")}</p> : null}
+      {summary.status === "dust" ? <p className="text-warn">{t("tx.pickSumDust", { sats: sats(summary.changeSats) })}</p> : null}
+      {summary.status === "insufficient" ? <p className="text-danger">{t("tx.pickSumShort", { sats: sats(summary.shortfallSats) })}</p> : null}
+      {summary.status === "amountDust" ? <p className="text-warn">{t("tx.pickSumAmountDust")}</p> : null}
     </div>
   );
 }

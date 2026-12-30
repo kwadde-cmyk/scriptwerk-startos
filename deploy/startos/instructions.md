@@ -20,7 +20,7 @@ Enable **Fulcrum** (preferred) or **Electrs** on the same device. Scriptwerk use
 
 Descriptor tab → **Tx**, three steps:
 
-1. **Build** from scanned coins. Send, or one recovery transaction per coin whose timelock has opened.
+1. **Build** from scanned coins. The UTXO picker shows address and coin labels. Every checked UTXO is spent; leftover of at least 546 sat goes as one change output. Send, or one recovery transaction per coin whose timelock has opened.
 2. **Finalize.** Export the PSBT as a file or a static QR. Import it as a file or a QR video, or sign over USB; the browser tells a Ledger from a BitBox. A trash icon deletes the loaded PSBT. A QR video (UR, BBQr, Specter) is read as a sequence, not one frame. Signatures for the same transaction stay together.
 3. **Send** the finished transaction to the node, or save it as a file. Send stays disabled until every input has the signatures for the chosen path.
 
