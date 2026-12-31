@@ -13,3 +13,4 @@ attachments/
 screenshots/*.png
 screenshots/*.jpg
 screenshots/*.json
+.grok/preview.log
