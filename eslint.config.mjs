@@ -11,6 +11,7 @@ export default tseslint.config(
     ignores: [
       "dist/**",
       ".output/**",
+      "deploy/startos/javascript/**",
       ".vercel/**",
       ".nitro/**",
       "node_modules/**",

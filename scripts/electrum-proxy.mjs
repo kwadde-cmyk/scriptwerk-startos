@@ -1,6 +1,6 @@
 /** Electrum TCP proxy for UTXO lookups. Browser cannot speak Electrum. */
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
-
 import net from "node:net";
 import tls from "node:tls";
 import crypto from "node:crypto";

@@ -1,6 +1,5 @@
 import "@/lib/process-shim";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { StudioShell } from "@/components/studio-shell";
 import appCss from "../styles.css?url";
@@ -33,9 +32,7 @@ export const Route = createRootRoute({
       </head>
       <body className="h-full w-full overflow-x-hidden">
         <PreviewHostBridge />
-        <AuthProvider>
-          <StudioShell />
-        </AuthProvider>
+        <StudioShell />
         <Scripts />
       </body>
     </html>
